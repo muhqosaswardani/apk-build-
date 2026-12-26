@@ -78,7 +78,7 @@ s=s.replace(rep2,'''        (parent as? android.widget.LinearLayout)?.let { row 
 '''+rep2,1)
 p.write_text(s)
 
-# Ganti transport SPP dengan BLE
+# Transport SPP: coba semua jalur
 import shutil
 base = pathlib.Path('navil/android/app/src/main/java/com/bandnav/android')
 shutil.copy('ci/MiBandSppTransport.kt', base / 'service/MiBandSppTransport.kt')
@@ -90,5 +90,5 @@ i = a.index('{', a.index('class BandNavApplication'))
 a = a[:i+1] + '\n    companion object { lateinit var context: android.content.Context }\n' + a[i+1:]
 app.write_text(a)
 client = base / 'service/MiBandSppClient.kt'
-c = client.read_text().replace('"SPP', '"BLE').replace('(ch 5)', '')
+c = client.read_text().replace('(ch 5)', '')
 client.write_text(c)
