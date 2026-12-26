@@ -92,3 +92,5 @@ app.write_text(a)
 client = base / 'service/MiBandSppClient.kt'
 c = client.read_text().replace('(ch 5)', '')
 client.write_text(c)
+
+exec(open('ci/log.py').read())
