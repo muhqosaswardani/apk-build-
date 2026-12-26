@@ -83,3 +83,4 @@ Keputusan: tanpa Notify. Tes pakai APK Navil (dirakit via .github/workflows/buil
 - v6: MAC diambil otomatis dari perangkat Bluetooth terpasang; tombol disusun ke bawah. Uji verifikasi dengan Mi Fitness aktif.
 - v7 (26 Des): transport BLE menggantikan SPP, build tes-6 sukses. APK yang dipasang adalah hasil tanda tangan ulang (kunci tetap di file KONTEKS), bukan yang di Releases. Menunggu tes perangkat dengan Mi Fitness aktif.
 - v15 (26 Des): ci/halus.py berisi Tahap 2-4 sudah di repo, build tes-13 sukses, APK ditandatangani ulang (NavTes-v15.apk). Belum dites di perangkat.
+- v16 (26 Des): kamera HP halus + heading-up (tes-14, NavTes-v16.apk), belum dites. Belum dikerjakan: animasi halus di band (ubah source rpk 212x520; sumbernya perlu disusun ulang ke repo).
