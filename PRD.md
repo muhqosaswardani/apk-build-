@@ -80,3 +80,4 @@ Keputusan: tanpa Notify. Tes pakai APK Navil (dirakit via .github/workflows/buil
 - Nama paket tetap com.bandnav.android.
 - Setiap perubahan: perbarui PRD.md (progres) di repo, lalu kirim ulang KONTEKS terbaru.
 - Mulai v5 memakai kunci tetap (isinya sama dengan v4).
+- v6: MAC diambil otomatis dari perangkat Bluetooth terpasang; tombol disusun ke bawah. Uji verifikasi dengan Mi Fitness aktif.

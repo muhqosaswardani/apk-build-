@@ -60,3 +60,20 @@ rep('        binding.parseKeyButton.setOnClickListener {','''        val pick = 
 p.write_text(s)
 for k in pathlib.Path('navil/android/app/src/main/java').rglob('*.kt'):
     k.write_text(k.read_text().replace('Scan Mi Band 9','Cari Mi Band').replace('select your Mi Band 9','select your Mi Band 10'))
+s=p.read_text()
+a='val mac = parsed?.macAddress ?: '
+assert a in s
+s=s.replace(a,'''val bonded = try {
+                android.bluetooth.BluetoothAdapter.getDefaultAdapter()?.bondedDevices
+                    ?.firstOrNull { it.name?.contains("Smart Band", true) == true }?.address
+            } catch (e: SecurityException) { null }
+            val mac = parsed?.macAddress ?: bonded ?: ''',1)
+rep2='        binding.parseKeyButton.setOnClickListener {'
+s=s.replace(rep2,'''        (parent as? android.widget.LinearLayout)?.let { row ->
+            row.orientation = android.widget.LinearLayout.VERTICAL
+            for (i in 0 until row.childCount) row.getChildAt(i).layoutParams =
+                android.widget.LinearLayout.LayoutParams(-1, -2)
+        }
+
+'''+rep2,1)
+p.write_text(s)
