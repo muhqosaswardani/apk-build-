@@ -94,3 +94,21 @@ sub('    ): AuthReport = withContext(Dispatchers.IO) {\n        isInstallingRpk 
 sub('    fun close() {\n', '    fun close() {\n        if (isInstallingRpk) return\n        closeNow()\n    }\n\n    private fun closeNow() {\n')
 sub('        close()\n        Thread.sleep(250)', '        closeNow()\n        Thread.sleep(250)')
 p.write_text(s)
+
+# Pakai aplikasi band Navil asli (bisa menerima data navigasi), bukan rpk tes.
+import subprocess
+subprocess.run(['git', '-C', 'navil', 'checkout', '--', 'android/app/src/main/assets/navil.rpk'], check=True)
+
+# Kalau unggahan sudah selesai lalu sambungan putus, cek daftar dulu; jangan hapus dan unggah ulang.
+edit('service/MiBandRpkInstaller.kt', [
+    ('var stage = "prewarm"\n', 'uploaded = false\n        var stage = "prewarm"\n'),
+    ('val total = upload(blob, "RPK", onLog) { stage = it }\n', 'val total = upload(blob, "RPK", onLog) { stage = it }\n            uploaded = true\n'),
+    ('    /** Sends a mass blob', '    @Volatile var uploaded = false\n\n    /** Sends a mass blob'),
+])
+edit('service/MiBandSppClient.kt', [
+    ('                lastReport = installer.install(', '''                if (attempt > 1 && installer.uploaded && appFingerprints[packageId] != null) {
+                    lastReport = AuthReport(true, "RPK OK, sudah ada di band.")
+                    break
+                }
+                lastReport = installer.install('''),
+])
