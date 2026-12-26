@@ -15,6 +15,7 @@ jobs:
           git clone --depth 1 https://github.com/muliaabdi/navil
           cp navil.rpk navil/android/app/src/main/assets/navil.rpk
           python3 ci/indo.py
+          python3 ci/zip.py
           cd navil/android && gradle assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../../NavTes.apk
       - run: gh release create tes-${{ github.run_number }} NavTes.apk --title "NavTes ${{ github.run_number }}"
