@@ -81,3 +81,4 @@ Keputusan: tanpa Notify. Tes pakai APK Navil (dirakit via .github/workflows/buil
 - Setiap perubahan: perbarui PRD.md (progres) di repo, lalu kirim ulang KONTEKS terbaru.
 - Mulai v5 memakai kunci tetap (isinya sama dengan v4).
 - v6: MAC diambil otomatis dari perangkat Bluetooth terpasang; tombol disusun ke bawah. Uji verifikasi dengan Mi Fitness aktif.
+- v7 (26 Des): transport BLE menggantikan SPP, build tes-6 sukses. APK yang dipasang adalah hasil tanda tangan ulang (kunci tetap di file KONTEKS), bukan yang di Releases. Menunggu tes perangkat dengan Mi Fitness aktif.
