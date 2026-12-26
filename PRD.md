@@ -73,3 +73,4 @@ Keputusan: tanpa Notify. Tes pakai APK Navil (dirakit via .github/workflows/buil
 - Belum: .github/workflows/build.yml (salinan ada di ci/build.yml; push ditolak karena token tanpa izin Workflows). Setelah izin ditambah: salin, push, cek Actions, ambil NavTes.apk dari Releases.
 - Jangan pernah commit token atau authKey.
 - Build sukses (26 Des): NavTes.apk di Releases tes-1, berisi rpk tes. Workflow aktif (on push). Menunggu tes di perangkat.
+- Band 10: kunci ada di log Mi Fitness sebagai JSON "encryptKey". Picker ZIP diperbaiki, menunggu tes.

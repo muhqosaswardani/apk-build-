@@ -34,15 +34,15 @@ rep('    override fun onCreateView(','''    private val pickLog = registerForAct
         while (true) {
             val entry = zip.nextEntry ?: break
             if (entry.isDirectory) continue
-            if (entry.name.endsWith(".zip", true) && depth < 2) {
-                findKey(zip, depth + 1)?.let { found = it }
-            } else {
-                val stream: java.io.InputStream =
-                    if (entry.name.endsWith(".gz", true)) java.util.zip.GZIPInputStream(zip) else zip
-                stream.bufferedReader().forEachLine { line ->
-                    regex.find(line)?.let { found = it.groupValues[1] }
-                }
+            var data = zip.readBytes()
+            if (data.size > 2 && data[0] == 0x50.toByte() && data[1] == 0x4B.toByte() && depth < 2) {
+                findKey(data.inputStream(), depth + 1)?.let { found = it }
+                continue
             }
+            if (data.size > 2 && data[0] == 0x1F.toByte() && data[1] == 0x8B.toByte()) {
+                data = java.util.zip.GZIPInputStream(data.inputStream()).readBytes()
+            }
+            regex.findAll(String(data, Charsets.UTF_8)).lastOrNull()?.let { found = it.groupValues[1] }
         }
         return found
     }
@@ -53,7 +53,10 @@ rep('        binding.parseKeyButton.setOnClickListener {','''        val pick = 
             setOnClickListener { pickLog.launch(arrayOf("*/*")) }
         }
         val parent = binding.parseKeyButton.parent as ViewGroup
-        parent.addView(pick, parent.indexOfChild(binding.parseKeyButton))
+        val card = parent.parent as ViewGroup
+        card.addView(pick, card.indexOfChild(parent))
 
         binding.parseKeyButton.setOnClickListener {''')
 p.write_text(s)
+for k in pathlib.Path('navil/android/app/src/main/java').rglob('*.kt'):
+    k.write_text(k.read_text().replace('Scan Mi Band 9','Cari Mi Band').replace('select your Mi Band 9','select your Mi Band 10'))
