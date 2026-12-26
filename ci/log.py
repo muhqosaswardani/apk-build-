@@ -74,3 +74,23 @@ s = s[:k] + '''
         card.addView(copy, at + 1)
     }''' + s[k:]
 p.write_text(s)
+
+# Selama memasang, hanya proses pemasang yang boleh menyambung atau memutus.
+p = base / 'service/MiBandSppClient.kt'
+s = p.read_text()
+def sub(a, b, count=1):
+    global s
+    assert s.count(a) >= 1, a
+    s = s.replace(a, b) if count == 0 else s.replace(a, b, count)
+
+sub('forceFresh: Boolean = false,\n        onLog: (String) -> Unit\n    ): AuthReport = connectMutex.withLock {\n',
+    'forceFresh: Boolean = false,\n        forInstall: Boolean = false,\n        onLog: (String) -> Unit\n    ): AuthReport = connectMutex.withLock {\n        if (isInstallingRpk && !forInstall) return@withLock AuthReport(false, "Sedang memasang aplikasi, tunggu.")\n')
+sub('            close()\n            delay(350)', '            closeNow()\n            delay(350)')
+sub('    ): AuthReport = connectMutex.withLock {\n        connectAndAuthInternal(macAddress, authKeyHex, onLog)',
+    '    ): AuthReport = connectMutex.withLock {\n        if (isInstallingRpk) return@withLock AuthReport(false, "Sedang memasang aplikasi, tunggu.")\n        connectAndAuthInternal(macAddress, authKeyHex, onLog)')
+sub('ensureConnected(prefs, forceFresh = true, onLog = onLog)', 'ensureConnected(prefs, forceFresh = true, forInstall = true, onLog = onLog)', 0)
+sub('    ): AuthReport = withContext(Dispatchers.IO) {\n        isInstallingRpk = true\n',
+    '    ): AuthReport = withContext(Dispatchers.IO) {\n        if (isInstallingRpk) return@withContext AuthReport(false, "Pemasangan sedang berjalan, tunggu.")\n        isInstallingRpk = true\n')
+sub('    fun close() {\n', '    fun close() {\n        if (isInstallingRpk) return\n        closeNow()\n    }\n\n    private fun closeNow() {\n')
+sub('        close()\n        Thread.sleep(250)', '        closeNow()\n        Thread.sleep(250)')
+p.write_text(s)
