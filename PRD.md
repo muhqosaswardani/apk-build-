@@ -74,3 +74,9 @@ Keputusan: tanpa Notify. Tes pakai APK Navil (dirakit via .github/workflows/buil
 - Jangan pernah commit token atau authKey.
 - Build sukses (26 Des): NavTes.apk di Releases tes-1, berisi rpk tes. Workflow aktif (on push). Menunggu tes di perangkat.
 - Band 10: kunci ada di log Mi Fitness sebagai JSON "encryptKey". Picker ZIP diperbaiki, menunggu tes.
+
+## Aturan rilis (wajib)
+- Setiap APK yang diserahkan ke pemilik harus ditandatangani ulang dengan keystore tetap dari file KONTEKS (apksigner sign), agar bisa langsung update tanpa hapus. Jangan buat keystore baru dan jangan commit keystore.
+- Nama paket tetap com.bandnav.android.
+- Setiap perubahan: perbarui PRD.md (progres) di repo, lalu kirim ulang KONTEKS terbaru.
+- Mulai v5 memakai kunci tetap (isinya sama dengan v4).
