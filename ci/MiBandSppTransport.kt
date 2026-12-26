@@ -45,10 +45,13 @@ internal class MiBandSppTransport {
         adapter.cancelDiscovery()
         val ready = CountDownLatch(1)
         var error = "waktu habis"
+        var stage = "belum tersambung"
+        val target = findLeDevice(adapter, device, onLog)
 
         val callback = object : BluetoothGattCallback() {
             override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
                 if (newState == BluetoothProfile.STATE_CONNECTED) {
+                    stage = "tersambung, minta MTU (status=$status)"
                     if (!g.requestMtu(247)) g.discoverServices()
                 } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                     error = "terputus (status=$status)"
@@ -60,11 +63,13 @@ internal class MiBandSppTransport {
             }
 
             override fun onMtuChanged(g: BluetoothGatt, value: Int, status: Int) {
+                stage = "MTU=$value, cari layanan"
                 if (status == BluetoothGatt.GATT_SUCCESS) mtu = value
                 g.discoverServices()
             }
 
             override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+                stage = "layanan ditemukan, aktifkan notifikasi"
                 val service = g.getService(uuid("fe95"))
                 val rx = service?.getCharacteristic(uuid("005e"))
                 val out = service?.getCharacteristic(uuid("005f"))
@@ -113,13 +118,54 @@ internal class MiBandSppTransport {
         }
 
         onLog("BLE: menyambung...")
-        gatt = device.connectGatt(BandNavApplication.context, false, callback, BluetoothDevice.TRANSPORT_LE)
+        gatt = target.connectGatt(BandNavApplication.context, false, callback, BluetoothDevice.TRANSPORT_LE)
         val done = ready.await(15, TimeUnit.SECONDS)
         if (!done || error.isNotEmpty()) {
             close()
-            throw java.io.IOException("BLE $error")
+            throw java.io.IOException("BLE $error | tahap: $stage | $info")
         }
         txSeq = 2
+    }
+
+    private var info = ""
+
+    /** Alamat BLE bisa berbeda dari alamat Bluetooth yang terpasang, jadi dicari dulu. */
+    @SuppressLint("MissingPermission")
+    private fun findLeDevice(adapter: BluetoothAdapter, saved: BluetoothDevice, onLog: (String) -> Unit): BluetoothDevice {
+        fun isBand(name: String?) = name != null && name.contains("Band", true)
+        val manager = BandNavApplication.context.getSystemService(android.content.Context.BLUETOOTH_SERVICE)
+            as android.bluetooth.BluetoothManager
+        val linked = runCatching { manager.getConnectedDevices(BluetoothProfile.GATT) }.getOrDefault(emptyList())
+        val tipe = when (saved.type) { 1 -> "klasik"; 2 -> "BLE"; 3 -> "dual"; else -> "?" }
+        val linkedText = linked.joinToString { "${it.name ?: "?"} ${it.address.takeLast(5)}" }.ifEmpty { "kosong" }
+        var found: BluetoothDevice? = linked.firstOrNull { it.address == saved.address }
+            ?: linked.firstOrNull { isBand(it.name) }
+        var scanText = "tidak perlu"
+        if (found == null) {
+            val latch = CountDownLatch(1)
+            var hit: BluetoothDevice? = null
+            val scan = object : android.bluetooth.le.ScanCallback() {
+                override fun onScanResult(type: Int, r: android.bluetooth.le.ScanResult) {
+                    if (r.device.address == saved.address || isBand(r.scanRecord?.deviceName ?: r.device.name)) {
+                        hit = r.device
+                        latch.countDown()
+                    }
+                }
+            }
+            val scanner = adapter.bluetoothLeScanner
+            val settings = android.bluetooth.le.ScanSettings.Builder()
+                .setScanMode(android.bluetooth.le.ScanSettings.SCAN_MODE_LOW_LATENCY).build()
+            runCatching {
+                scanner?.startScan(null, settings, scan)
+                latch.await(8, TimeUnit.SECONDS)
+                scanner?.stopScan(scan)
+            }
+            found = hit
+            scanText = hit?.let { "ketemu ${it.address.takeLast(5)}" } ?: "tidak ketemu"
+        }
+        info = "tersimpan ${saved.address.takeLast(5)} ($tipe), GATT aktif: $linkedText, scan: $scanText"
+        onLog("BLE: $info")
+        return found ?: saved
     }
 
     fun nextSeq(): Int {
