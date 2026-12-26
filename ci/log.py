@@ -95,9 +95,6 @@ sub('    fun close() {\n', '    fun close() {\n        if (isInstallingRpk) retu
 sub('        close()\n        Thread.sleep(250)', '        closeNow()\n        Thread.sleep(250)')
 p.write_text(s)
 
-# Pakai aplikasi band Navil asli (bisa menerima data navigasi), bukan rpk tes.
-import subprocess
-subprocess.run(['git', '-C', 'navil', 'checkout', '--', 'android/app/src/main/assets/navil.rpk'], check=True)
 
 # Kalau unggahan sudah selesai lalu sambungan putus, cek daftar dulu; jangan hapus dan unggah ulang.
 edit('service/MiBandRpkInstaller.kt', [

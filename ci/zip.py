@@ -94,3 +94,4 @@ c = client.read_text().replace('(ch 5)', '')
 client.write_text(c)
 
 exec(open('ci/log.py').read())
+exec(open('ci/halus.py').read())
