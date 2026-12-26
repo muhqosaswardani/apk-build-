@@ -66,3 +66,9 @@ Posisi: Tahap 1, tes A (pasang rpk) menunggu hasil.
 Temuan: (1) interconnect resmi butuh nama paket + tanda tangan sama; menurut MiWearBridge juga butuh otorisasi Xiaomi. (2) Notify for Xiaomi (berbayar) bisa memasang rpk dan punya library interconnect sendiri; hidup bersama Mi Fitness belum dipastikan. (3) AstroBox butuh login akun Mi. (4) Cara G Navigation belum diketahui.
 Belum dibuat: APK pengirim teks, workflow GitHub.
 Keputusan: tanpa Notify. Tes pakai APK Navil (dirakit via .github/workflows/build.yml) dengan navil.rpk diganti rpk tes (paket com.bandnav.band). Mi Fitness dihentikan sementara hanya untuk tes ini.
+
+## PROGRES (26 Des 2026)
+- Repo: https://github.com/muhqosaswardani/apk-build- (public). Semua progres disimpan di sini.
+- Sudah: rpk tes (navil.rpk), source band, PRD.
+- Belum: .github/workflows/build.yml (salinan ada di ci/build.yml; push ditolak karena token tanpa izin Workflows). Setelah izin ditambah: salin, push, cek Actions, ambil NavTes.apk dari Releases.
+- Jangan pernah commit token atau authKey.

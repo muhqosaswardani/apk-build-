@@ -1,0 +1,21 @@
+name: Build NavTes APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9'}
+      - run: |
+          git clone --depth 1 https://github.com/muliaabdi/navil
+          cp navil.rpk navil/android/app/src/main/assets/navil.rpk
+          cd navil/android && gradle assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../../NavTes.apk
+      - run: gh release create tes-${{ github.run_number }} NavTes.apk --title "NavTes ${{ github.run_number }}"
+        env:
+          GH_TOKEN: ${{ github.token }}
