@@ -77,3 +77,18 @@ s=s.replace(rep2,'''        (parent as? android.widget.LinearLayout)?.let { row 
 
 '''+rep2,1)
 p.write_text(s)
+
+# Ganti transport SPP dengan BLE
+import shutil
+base = pathlib.Path('navil/android/app/src/main/java/com/bandnav/android')
+shutil.copy('ci/MiBandSppTransport.kt', base / 'service/MiBandSppTransport.kt')
+app = base / 'BandNavApplication.kt'
+a = app.read_text()
+assert 'override fun onCreate() {' in a and 'class BandNavApplication' in a
+a = a.replace('override fun onCreate() {', 'override fun onCreate() {\n        context = applicationContext', 1)
+i = a.index('{', a.index('class BandNavApplication'))
+a = a[:i+1] + '\n    companion object { lateinit var context: android.content.Context }\n' + a[i+1:]
+app.write_text(a)
+client = base / 'service/MiBandSppClient.kt'
+c = client.read_text().replace('"SPP', '"BLE').replace('(ch 5)', '')
+client.write_text(c)
