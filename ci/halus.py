@@ -908,3 +908,85 @@ edit('service/NavigationRepository.kt', [
     'dG9vbGtpdCI6IjIuMC41IiwidGltZVN0YW1wIjoiMjAyNi0xMi0yNlQxMTozMjoyMS4zNTdaIiwibm9kZSI6InYyMi4yNC4wIiwicGxhdGZvcm0iOiJsaW51'
     'eCIsImFyY2giOiJ4NjQiLCJjb21wb25lbnQiOnRydWV9'
 ))
+
+# ===== v16: kamera HP halus, heading-up =====
+f = base / 'ui/NavigationFragment.kt'
+s = f.read_text()
+a = s.index('    private var glider: android.animation.ValueAnimator? = null')
+b = s.index('    private fun updateRouteOverlay(state: NavUiState) {', a)
+s = s[:a] + '''    private var latest: NavUiState? = null
+    private var shown: GeoCoord? = null
+    private var cam: GeoCoord? = null
+    private var shownHeading = 0f
+    private var camRotation = 0f
+    private var lastFrameNs = 0L
+    private var ticking = false
+    private var touchedMs = -100_000L
+    private var drawnRoute: Any? = null
+
+    private fun turnTo(from: Float, to: Float, k: Float) =
+        (from + (((to - from) % 360f + 540f) % 360f - 180f) * k + 360f) % 360f
+
+    private fun moveTo(from: GeoCoord, to: GeoCoord, k: Float) = GeoCoord(
+        from.latitude + (to.latitude - from.latitude) * k,
+        from.longitude + (to.longitude - from.longitude) * k)
+
+    // Dipanggil tiap frame layar: posisi, arah, dan kamera mendekati target sedikit demi sedikit.
+    private val ticker = object : android.view.Choreographer.FrameCallback {
+        override fun doFrame(ns: Long) {
+            val bind = _binding
+            val state = latest
+            val to = state?.location
+            if (bind == null || state == null || to == null) { ticking = false; return }
+            val dt = if (lastFrameNs == 0L) 0.016f else ((ns - lastFrameNs) / 1e9f).coerceIn(0f, 0.1f)
+            lastFrameNs = ns
+            fun k(tau: Float) = 1f - kotlin.math.exp(-dt / tau)
+            val old = shown ?: to
+            val here = moveTo(old, to, k(0.35f))
+            shown = here
+            val oldHeading = shownHeading
+            shownHeading = turnTo(shownHeading, state.headingDegrees, k(0.3f))
+            val map = bind.mapView
+            if (android.os.SystemClock.elapsedRealtime() - touchedMs < 8_000L) {
+                // Pengguna sedang menggeser peta: jangan ditarik.
+                cam = GeoCoord(map.mapCenter.latitude, map.mapCenter.longitude)
+            } else {
+                camRotation = turnTo(camRotation, if (state.isNavigating) (360f - shownHeading) % 360f else 0f, k(0.45f))
+                map.mapOrientation = camRotation
+                if (!centeredOnce || state.isNavigating) {
+                    val c = moveTo(cam ?: here, here, k(0.25f))
+                    cam = c
+                    map.controller.setCenter(GeoPoint(c.latitude, c.longitude))
+                    centeredOnce = true
+                }
+            }
+            val moved = kotlin.math.abs(here.latitude - old.latitude) + kotlin.math.abs(here.longitude - old.longitude) > 1e-7
+            if (moved || kotlin.math.abs(shownHeading - oldHeading) > 0.2f || drawnRoute !== state.activeRoute) {
+                updateRouteOverlay(state.copy(location = here, headingDegrees = shownHeading))
+                map.invalidate()
+            }
+            android.view.Choreographer.getInstance().postFrameCallback(this)
+        }
+    }
+
+    private fun glide(state: NavUiState) {
+        latest = state
+        if (state.location == null) return updateRouteOverlay(state)
+        updateRouteOverlay(state.copy(location = shown ?: state.location, headingDegrees = shownHeading))
+        if (!ticking) {
+            ticking = true
+            lastFrameNs = 0L
+            _binding?.mapView?.setOnTouchListener { _, _ ->
+                touchedMs = android.os.SystemClock.elapsedRealtime()
+                false
+            }
+            android.view.Choreographer.getInstance().postFrameCallback(ticker)
+        }
+    }
+
+''' + s[b:]
+assert '        glider?.cancel()\n' in s
+s = s.replace('        glider?.cancel()\n', '        android.view.Choreographer.getInstance().removeFrameCallback(ticker)\n        ticking = false\n        cam = null\n')
+f.write_text(s)
+# Arah GPS diabaikan saat hampir diam supaya peta tidak berputar sendiri.
+edit('service/NavigationRepository.kt', [('if (location.hasBearing()) location.bearing', 'if (location.hasBearing() && location.speed > 0.8f) location.bearing')])
