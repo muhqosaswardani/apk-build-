@@ -1,0 +1,1 @@
+{"name":"halo","version":"1.0.0","private":true,"scripts":{"build":"aiot build"},"devDependencies":{"aiot-toolkit":"2.0.4"}}
